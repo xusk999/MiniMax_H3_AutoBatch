@@ -13,8 +13,8 @@ LocModel 本质是 llama.cpp 的 GUI 封装；我们要程序化自动启停 + �
 并用 nvidia-smi 确认显存回落到基线，才放行阶段 B（H3）。两者绝不共存。
 
 【实测待办 —— 实施时在目标机器确认】
-- llama-server.exe 的实际路径（Windows：f:\\llama 下，具体可执行文件名）
-- GGUF 模型目录（f:\\llama\\models，8 个模型，界面手选具体哪个）
+- llama-server.exe 的实际路径（按本机安装目录填，具体可执行文件名）
+- GGUF 模型目录（按本机安装目录填，界面手选具体模型）
 - --ctx-size / --n-gpu-layers 的参数名与取值范围（不同 llama.cpp 版本略有差异）
 - /health 端点是否可用（新版有；老版可用 GET / 或 /v1/models 探测）
 """
@@ -224,8 +224,8 @@ def _used_vram_mb() -> Optional[int]:
 if __name__ == "__main__":
     # 冒烟测试：不真的起服务，只打印命令与显存基线
     cfg = LaunchConfig(
-        exe_path=r"f:\llama\llama-server.exe",
-        model_path=r"f:\llama\models\qwen.gguf",
+        exe_path=r"<LLAMA_DIR>\llama-server.exe",
+        model_path=r"<LLAMA_DIR>\models\<MODEL>.gguf",
         ctx_size=16384,
     )
     print("命令预览:", " ".join(cfg.command()))

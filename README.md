@@ -91,8 +91,8 @@ MiniMax_H3_AutoBatch/
 
 ```json
 "llamacpp": {
-  "exe_path": "f:\\llama\\llama-server.exe",        // llama-server 可执行文件绝对路径
-  "model_path": "f:\\llama\\models\\Qwen3.5-9B-Q4_K_M.gguf",  // GGUF 模型绝对路径
+  "exe_path": "<LLAMA_DIR>\\llama-server.exe",        // llama-server 可执行文件绝对路径
+  "model_path": "<LLAMA_DIR>\\models\\<MODEL>.gguf",  // GGUF 模型绝对路径
   "port": 8080,                                     // 本地 API 端口
   "ctx_size": 16384,                                // 上下文档：8192/16384/32768/65536
   "n_gpu_layers": -1                                // 显存分层：-1=全部放 GPU；按显存调

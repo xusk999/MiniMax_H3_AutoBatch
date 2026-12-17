@@ -53,8 +53,8 @@
 
   <div class="card">
     <h3>2. 模型设置（llama.cpp）</h3>
-    <label>llama-server.exe 目录</label><input id="exe" value="f:\llama\llama-server.exe">
-    <label>GGUF 模型（models 目录手选）</label><input id="model" value="f:\llama\models\...gguf">
+    <label>llama-server.exe 目录</label><input id="exe" placeholder="<LLAMA_DIR>\llama-server.exe">
+    <label>GGUF 模型（models 目录手选）</label><input id="model" placeholder="<LLAMA_DIR>\models\...gguf">
     <label>上下文档位</label>
     <select id="ctx"><option value="8192">8K</option><option value="16384" selected>16K</option><option value="32768">32K</option><option value="65536">64K</option></select>
     <label>GPU 层数（-1 全部，0 纯CPU）</label><input id="ngl" value="-1">
@@ -132,7 +132,7 @@
     <div style="background:#edf0f4;border-radius:6px;height:12px;margin:8px 0"><div id="sbbar" style="height:12px;width:0;background:#2f855a;border-radius:6px;transition:width .4s"></div></div>
     <div id="sbprog" style="font-size:12px;color:#555;margin-bottom:8px">未开始</div>
     <label>成片保存位置（自定义，只改当前配置）</label>
-    <div style="display:flex;gap:6px"><input id="outdir" style="flex:1" placeholder="Y:\video_output\项目名"><button onclick="saveOutdir()">视频另存为</button></div>
+    <div style="display:flex;gap:6px"><input id="outdir" style="flex:1" placeholder="<OUTPUT_DIR>\项目名"><button onclick="saveOutdir()">视频另存为</button></div>
     <div id="outdirinfo" style="font-size:12px;color:#777;margin-top:6px">未设置</div>
     <div style="font-size:12px;color:#777">点「视频另存为」即写入当前选中的配置文件，无需再点保存设置；第1步的「保存配置」只管项目名/模型/开关等。</div>
     <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
@@ -177,8 +177,8 @@
         <label>接活：选择派活包 .zip</label>
         <input type="file" id="jobfile" accept=".zip">
         <label>ComfyUI 端口（对端不是 8000 就改这里）</label><input id="jobport" value="8000">
-        <label>成片保存位置（留空按本机默认盘符自动建）</label><input id="joboutdir" placeholder="留空自动，如 Y:\video_output\项目名_派入">
-        <label>ComfyUI 读图目录（留空自动探测）</label><input id="jobimgdir" placeholder="留空自动探测，如 D:\ComfyUI\input">
+        <label>成片保存位置（留空按本机默认盘符自动建）</label><input id="joboutdir" placeholder="留空自动，如 <OUTPUT_DIR>\项目名_派入">
+        <label>ComfyUI 读图目录（留空自动探测）</label><input id="jobimgdir" placeholder="留空自动探测，如 <COMFY_DIR>\input">
         <button onclick="importJob()">导入派活文件</button>
         <div style="font-size:12px;color:#777;margin-top:6px">导入只重映射路径/端口；seed、帧数、ref 顺序、提示词、补帧一律不动。落位后自动跑一次等价 dry-run 自检，通过后下拉自动切到派入配置，直接点「开始批量生成」即可。</div>
         <div id="jobimport" style="font-size:12px;margin-top:8px">尚未导入</div>
@@ -205,7 +205,7 @@ function newConfig(){const name=proj.value.trim();if(!name){alert('请先填项�
 function loadCfg(){api('/api/config?file='+encodeURIComponent(curCfg)).then(c=>{
   if(c.project_name) proj.value=c.project_name; if(c.style_profile) style.value=c.style_profile;
   if(c.input_md){mdfile.value=c.input_md; curmd.textContent=c.input_md;}
-  outdir.value=c.outdir||''; outdirinfo.textContent=c.outdir?('当前：'+c.outdir+'（'+curCfg+'）'):'未设置，默认 Y:\\video_output\\autobatch';
+  outdir.value=c.outdir||''; outdirinfo.textContent=c.outdir?('当前：'+c.outdir+'（'+curCfg+'）'):'未设置，默认 <OUTPUT_DIR>\\autobatch';
   if(c.llamacpp){exe.value=c.llamacpp.exe_path||''; model.value=c.llamacpp.model_path||''; ctx.value=String(c.llamacpp.ctx_size||16384); ngl.value=c.llamacpp.n_gpu_layers??-1;}
   frame.value=c.frame_interp===false?'0':'1';
   r_slow.checked=(c.zero_slow_motion!==false);
@@ -426,7 +426,7 @@ function exportJob(){jobexport.textContent='正在打包…';
       +' · '+Object.keys(j.images).length+' 张ref图 · base_seed '+j.locked_params.base_seed+'</div>'
       +(esc.ok===false?'<div style="color:#c53030">⚠ 英文版机检未全绿：'+(esc.fails||[]).join('、')+'，派入方自检也会 FAIL，建议先重跑阶段 A 再导出</div>':'')
       +'<a href="/api/job_download?name='+encodeURIComponent(r.file)+'" style="color:#2b6cb0">↓ 下载派活包</a>　'
-      +'<span style="color:#888">也存于 Y:\\autobatch\\output\\派活包\\</span>';
+      +'<span style="color:#888">输出见当前配置 outdir 下的 派活包/</span>';
   })}
 function importJob(){const f=jobfile.files[0];if(!f){alert('请先选择派活包 .zip');return}
   jobimport.textContent='正在校验 / 落位 / 自检…';

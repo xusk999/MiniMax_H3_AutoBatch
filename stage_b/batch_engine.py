@@ -86,10 +86,10 @@ def interrupt_comfy():
     return done
 
 
-WF = r"D:\ComfyUI\user\default\workflows\H3 sigma强化+潜空间放大-x1.5_聊斋小官人v1_无补帧.json"
-OUTDIR = r"Y:\video_output\autobatch"
-IMG_DIR = r"D:\ComfyUI\input"              # ComfyUI 实际读图目录（跑前强制同步）
-IMG_SRC = r"Y:\image\角色图源"             # 图源目录（config.img_src 可覆盖）
+WF = "<COMFY_DIR>/user/default/workflows/H3_<WORKFLOW>_无补帧.json"  # 占位符，config.wf 覆盖
+OUTDIR = "<OUTPUT_DIR>/autobatch"            # 占位符，config.outdir 覆盖
+IMG_DIR = "<COMFY_DIR>/input"               # 占位符，config.img_dir 覆盖（ComfyUI 实际读图目录）
+IMG_SRC = "<IMAGE_DIR>/角色图源"            # 占位符，config.img_src 覆盖（图源目录）
 CLI = "h3_auto_batch"
 REF0_NODE = "139"                          # 工作流内复用做 ref_image_0 的 LoadImage 节点
 

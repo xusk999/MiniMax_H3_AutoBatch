@@ -6,16 +6,16 @@
   "placeholder_protection": true,
   "_comment_placeholder": "代号保护默认开启：翻译前⟦Sxx⟧/⟦Txx⟧保护诗句与台词，译文后自动还原；仅排障时设 false。",
 
-  "_comment_paths": "以下路径按自己机器填。Windows 用双反斜杠；wf/ref0_node 必须与目标 ComfyUI 工作流一致。",
-  "wf": "D:\\ComfyUI\\user\\default\\workflows\\H3 sigma强化+潜空间放大-x1.5_聊斋小官人v1_无补帧.json",
-  "outdir": "D:\\video_output\\autobatch",
-  "img_dir": "D:\\ComfyUI\\input",
-  "img_src": "D:\\image\\角色图源目录",
+  "_comment_paths": "以下路径按自己机器填，占位符 <...> 需替换为本机实际绝对路径。Windows 用双反斜杠；wf/ref0_node 必须与目标 ComfyUI 工作流一致。",
+  "wf": "<COMFY_DIR>\\user\\default\\workflows\\H3 sigma强化+潜空间放大-x1.5_无补帧.json",
+  "outdir": "<OUTPUT_DIR>\\autobatch",
+  "img_dir": "<COMFY_DIR>\\input",
+  "img_src": "<IMAGE_DIR>\\角色图源目录",
   "ref0_node": "139",
 
   "llamacpp": {
-    "exe_path": "D:\\llama\\llama-server.exe",
-    "model_path": "D:\\llama\\models\\Qwen3.5-9B-Q4_K_M.gguf",
+    "exe_path": "<LLAMA_DIR>\\llama-server.exe",
+    "model_path": "<LLAMA_DIR>\\models\\<MODEL>.gguf",
     "port": 8080,
     "ctx_size": 16384,
     "n_gpu_layers": -1
