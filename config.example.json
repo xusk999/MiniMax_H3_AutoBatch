@@ -1,0 +1,61 @@
+{
+  "_usage": "复制本文件为 <项目名>_config.json 再改。路径按自己的机器填；换项目只需改本文件 + manifest + input 中文版.md，不动代码。",
+  "project_name": "示例项目",
+  "input_md": "input/示例项目.md",
+  "style_profile": "叙事现实类",
+  "placeholder_protection": true,
+  "_comment_placeholder": "代号保护默认开启：翻译前⟦Sxx⟧/⟦Txx⟧保护诗句与台词，译文后自动还原；仅排障时设 false。",
+
+  "_comment_paths": "以下路径按自己机器填。Windows 用双反斜杠；wf/ref0_node 必须与目标 ComfyUI 工作流一致。",
+  "wf": "D:\\ComfyUI\\user\\default\\workflows\\H3 sigma强化+潜空间放大-x1.5_聊斋小官人v1_无补帧.json",
+  "outdir": "D:\\video_output\\autobatch",
+  "img_dir": "D:\\ComfyUI\\input",
+  "img_src": "D:\\image\\角色图源目录",
+  "ref0_node": "139",
+
+  "llamacpp": {
+    "exe_path": "D:\\llama\\llama-server.exe",
+    "model_path": "D:\\llama\\models\\Qwen3.5-9B-Q4_K_M.gguf",
+    "port": 8080,
+    "ctx_size": 16384,
+    "n_gpu_layers": -1
+  },
+  "llm": {
+    "retry": 2
+  },
+  "rules": {
+    "base_locked": true,
+    "cartoon_boost_shots": [],
+    "face_anchor_shots": []
+  },
+  "seed_mode": "base+N",
+  "base_seed": 202612141830000,
+  "ref_image_size": "match",
+  "frame_interp": true,
+  "width": 960,
+  "height": 544,
+  "upscale": 1.5,
+  "zero_slow_motion": true,
+
+  "_comment_defs": "角色 def 模板，{n} 会被替换成 Subject 编号；key 与 manifest.shot_refs 里的代号一致。每个有图角色一个代号。",
+  "defs": {
+    "F1": "<Subject {n}> is Character 1, from <Picture {n}>, featuring an identical face to the reference picture.",
+    "F2": "<Subject {n}> is Character 2, from <Picture {n}>, featuring an identical face to the reference picture."
+  },
+  "retentions": {
+    "F1": "<Subject {n}>'s face and features perfectly preserved.",
+    "F2": "<Subject {n}>'s face and features perfectly preserved."
+  },
+  "voice": {
+    "角色甲": "clear steady young male",
+    "旁白": "calm narrating male"
+  },
+  "who": {
+    "角色甲": "the protagonist",
+    "旁白": "an off-screen narrator"
+  },
+  "para_sound": {},
+
+  "_comment_shot_refs": "每镜用图代号列表（键为镜号字符串），顺序=defs 顺序=Subject1->Picture1；空=零 ref。通常与 manifest.shot_refs 保持一致，由角色矩阵生成。",
+  "shot_refs": {}
+}

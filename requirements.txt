@@ -1,0 +1,17 @@
+# MiniMax H3 AutoBatch — 依赖说明
+#
+# 本项目全部使用 Python 标准库实现，无需 pip 安装任何第三方包。
+# 运行环境：Python 3.9+
+#
+# 标准库模块：http.server / urllib / json / argparse / subprocess / threading /
+#             hashlib / dataclasses / re / os / sys / time / shutil / zipfile / ...
+#
+# 外部依赖（需另行安装，不通过 pip）：
+#   1) llama.cpp 的 llama-server 可执行文件 + 一个中文能力较好的 GGUF 模型
+#      —— 用于阶段 A 的本地翻译（OpenAI 兼容 HTTP API）
+#   2) ComfyUI + MiniMax H3 参考图生视频自定义节点
+#      —— 用于阶段 B 的批量出片，需能手动跑通目标工作流
+#   3) 目标 H3 工作流 JSON（如 H3 sigma强化+潜空间放大-x1.5_聊斋小官人v1_无补帧.json）
+#      —— 详见 README「ComfyUI 工作流要求」
+#
+# 无 numpy / torch / requests / flask 等依赖；网络调用走标准库 urllib。

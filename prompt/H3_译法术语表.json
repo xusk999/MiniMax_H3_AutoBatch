@@ -1,0 +1,6 @@
+{
+  "_说明": "译法术语表（可选，默认不启用）。autobatch 是通用流水线，机检规则必须普遍适用；按故事列举具体词（如某剧的『剜眼』『化蛇』）属于特例，不写入本表、不作为规则。",
+  "_现状": "S5 译后术语校验已默认关闭（stage_a/semantic_check.py 中 s5_term_check 默认 False，各项目配置亦为 false）。本表保留为空占位，供将来确有跨故事通用歧义词时再按通用规则补充。",
+  "_字段说明": "zh=中文触发词；required_any=英文必含其一(字面)；required_regex=英文必含其一(正则)；forbidden=英文禁现字面；forbidden_regex=禁现正则；note=说明。",
+  "terms": []
+}

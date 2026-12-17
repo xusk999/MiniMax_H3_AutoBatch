@@ -1,0 +1,48 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 备份文件（迭代产生的 .bak/.bak_* 全部不入库）
+*.bak
+*.bak_*
+*.orig
+
+# 日志与运行状态
+logs/
+*.log
+output/.last_config
+output/selfcheck_report.txt
+
+# 成片与大模型产物
+*.mp4
+*.webm
+*.mkv
+*.mov
+videos/
+output/派活包/
+
+# 参考图与验收截图（实体图较大，按项目自行准备；清单只存文件名/md5）
+input/images/
+input/job_images/
+input/workflows/
+验收_*/
+*_问题分镜抽帧*
+
+# 生成的英文版（每个项目的产物，不入库；examples/ 下的样例保留）
+output/英文版*.md
+
+# 临时目录
+_pending_*/
+release_stage/
+.DS_Store
+Thumbs.db
+
+# 内部协作稿（面向具体成员的交接/草案，非公开发布内容）
+*给小六*
+*给老哥*
+*给小薇*
+*草案*
+*备查*
+*移交说明*
+*接力说明*

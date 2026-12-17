@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>H3 流水线控制台</title>
+<style>
+  body{font-family:"Microsoft YaHei",system-ui,sans-serif;margin:0;background:#f5f6f8;color:#222}
+  header{background:#2b3a55;color:#fff;padding:14px 22px;font-size:18px}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto}
+  .card{background:#fff;border:1px solid #e2e5ea;border-radius:8px;padding:16px}
+  .card h3{margin:0 0 12px;font-size:15px;color:#2b3a55}
+  label{display:block;margin:8px 0 4px;font-size:13px;color:#555}
+  input,select,textarea{width:100%;box-sizing:border-box;padding:7px;border:1px solid #ccd2da;border-radius:5px;font-size:13px}
+  input[type=checkbox]{width:auto;padding:0;margin:0;accent-color:#2b6cb0}
+  textarea{height:260px;font-family:Consolas,monospace;font-size:11px}
+  .rule-row{margin:9px 0}
+  .rule-row label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:#333;cursor:pointer}
+  button{background:#2b6cb0;color:#fff;border:0;border-radius:5px;padding:9px 16px;font-size:13px;cursor:pointer;margin:6px 4px 0 0}
+  button:disabled{background:#a9b4c2;cursor:not-allowed}
+  button.green{background:#2f855a} button.red{background:#c53030}
+  .lock{background:#edf0f4;color:#889;padding:6px;border-radius:4px;font-size:12px;margin:4px 0}
+  .tag{display:inline-block;background:#ebf4ff;color:#2b6cb0;padding:2px 8px;border-radius:10px;font-size:12px;margin:2px}
+  #log{background:#111827;color:#9ae6b4;font-family:Consolas,monospace;font-size:12px;height:300px;overflow:auto;padding:10px;border-radius:6px}
+  .state{font-size:13px;margin:6px 0}
+  .full{grid-column:1/-1}
+  /* 第3组：左=3 选图操作，右=3a 图片库登记 + 3b 角色表核对（上下堆叠） */
+  .row3{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .col3right{display:flex;flex-direction:column;gap:16px}
+  @media(max-width:760px){.row3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>H3 全自动流水线 · 控制台（阶段A 翻译 / 阶段B 出片）</header>
+<div class="wrap">
+
+  <div class="card">
+    <h3>1. 项目与文件</h3>
+    <label>项目名</label><input id="proj" value="考城隍">
+    <label>配置文件</label><div style="display:flex;gap:6px"><select id="cfgfile" onchange="selectConfig()" style="flex:1"></select><button onclick="newConfig()">生成新的配置文件</button></div>
+    <label>中文版 .md 路径（相对项目根，改完点保存配置）</label><input id="mdfile" value="input/中文版.md">
+    <div style="margin-top:6px"><input type="file" id="mdupload" accept=".md" style="width:58%;display:inline-block"><button onclick="uploadMd()">上传中文版.md</button></div>
+    <div style="margin-top:6px"><button onclick="normalizeZh()">规范化中文版</button><button id="setmd" class="green" onclick="setInputMd()" disabled>设为当前中文稿</button></div>
+    <div style="font-size:12px;color:#777;margin-top:6px">当前中文稿：<span id="curmd">—</span><br>待确认规范稿：<span id="stdmd">尚未生成</span></div>
+    <div id="zhpreview" style="display:none;margin-top:8px">
+      <div id="zhinfo" style="font-size:12px;color:#2f855a;margin-bottom:4px"></div>
+      <textarea id="zhtext" style="height:180px"></textarea>
+      <div style="margin-top:6px"><button class="green" onclick="saveZh()">保存规范稿修订</button><span style="font-size:12px;color:#777;margin-left:8px">可直接在框内修改后保存；保存前自动留一份 .bak 备份，不改动原稿、不自动切换当前中文稿。</span></div>
+    </div>
+    <label>风格模板</label>
+    <select id="style"><option>叙事现实类</option><option>跳舞类</option><option>MV类</option><option>打斗类</option></select>
+    <button onclick="saveCfg()">保存配置</button>
+  </div>
+
+  <div class="card">
+    <h3>2. 模型设置（llama.cpp）</h3>
+    <label>llama-server.exe 目录</label><input id="exe" value="f:\llama\llama-server.exe">
+    <label>GGUF 模型（models 目录手选）</label><input id="model" value="f:\llama\models\...gguf">
+    <label>上下文档位</label>
+    <select id="ctx"><option value="8192">8K</option><option value="16384" selected>16K</option><option value="32768">32K</option><option value="65536">64K</option></select>
+    <label>GPU 层数（-1 全部，0 纯CPU）</label><input id="ngl" value="-1">
+    <button class="red" onclick="forceStop()">强制停模型</button>
+  </div>
+
+  <div class="row3">
+    <div class="card">
+      <h3>3. 角色矩阵（名称 - 代号 - 镜号 - 图片）</h3>
+      <div style="font-size:12px;color:#777;margin-bottom:8px">以当前中文稿的「角色定义」块为前提，纯 L0 只扫分镜正文（标题＋画面/运镜/特效/台词/声音），别名算同一角色；镜号可编辑、命中片段供核对，零命中镜人工补挂。未点「设为当前中文稿」时选图与应用均置灰。</div>
+      <div id="matrixinfo" style="font-size:12px;color:#c53030;margin-bottom:6px">尚未载入</div>
+      <div id="rolematrix" style="font-size:12px;margin:8px 0">尚未载入</div>
+      <label>零命中镜人工补挂（按镜写法，每行一条，如 <code>10: F3</code>；留空即跳过）</label>
+      <textarea id="matrixpatch" style="height:60px" placeholder="按需填写，如 10: F3（留空即跳过）"></textarea>
+      <div style="margin-top:6px"><button class="green" id="applymatrix" onclick="applyRoleMatrix()" disabled>应用矩阵（写入真源+强校验）</button>
+      <button onclick="loadRoleMatrix()">刷新矩阵</button></div>
+      <div id="matrixresult" style="font-size:12px;margin-top:8px"></div>
+    </div>
+    <div class="col3right">
+      <div class="card">
+        <h3>3a. 图片库与角色登记（A 段之前必做）</h3>
+        <div style="font-size:12px;color:#2f855a;margin-bottom:6px">选图在左侧「3 角色矩阵」每行右侧，自动按该行角色名登记，不用再手填中文名。</div>
+        <button class="red" onclick="resetImages()">清空图片库</button>
+        <div id="imgs" style="margin-top:10px"></div>
+        <label>角色英文名（可留空，按 Picture 编号顺序逗号分隔）</label><input id="ennames" placeholder="留空即可；A 段启动后模型自动拼音转写，如 Li Xiangjun,Hou Fangyu">
+        <button class="green" onclick="genRoleMap()">生成角色映射</button>
+        <div style="font-size:12px;color:#2f855a;margin-top:6px">角色名写中文（给程序匹配中文版用）；英文名不是翻译产物，可以留空，阶段A启动模型后自动转写并写回配置，之后再想改就在这里改、再点一次生成角色映射。第3步必须在生成英文版之前：defs/shot_refs 是 A 段翻译和组装的输入，挪到后面会接不上图。</div>
+        <div style="font-size:12px;color:#777;margin-top:6px">把 defs/voice/who 和逐镜 shot_refs 写进当前配置 + 图片清单；换项目后必做，否则英文版没有 &lt;Subject N&gt;/&lt;Picture N&gt;。</div>
+      </div>
+      <div class="card">
+        <h3>3b. 角色表与人工覆盖（可选 · B 阶段保留兜底）</h3>
+        <div style="font-size:12px;color:#777;margin-bottom:8px">中文版.md 顶部「角色定义」块为权威：每行「角色名 | 代号 | 服装描述」。代号 F=女主/M=男主/S=配角/N=中立；单角色换装 X1/X2/X3，双角色 X11/X12+X21/X22（末位换装号）。上传图片时登记的角色名须与定义块一致。自动判断哪些镜出现属阶段A，本轮不做——需人工在下方确认每镜挂图。</div>
+        <button onclick="loadRoleTable()">刷新角色表</button>
+        <div id="roletable" style="font-size:12px;margin:8px 0;color:#555">尚未载入</div>
+        <details>
+          <summary style="cursor:pointer;color:#2f855a">人工覆盖文本（可选 · 正常走 3 矩阵，这里留作兜底）</summary>
+          <label>人工映射文本（每行一条，支持两种写法混用；镜号支持 5-8 区间）</label>
+<div style="font-size:11px;color:#888;margin:4px 0">按镜： <code>3: F11,M11</code>　｜　按角色： <code>F11: 1,2,5-8</code></div>
+      <textarea id="manualmap" style="height:120px" placeholder="1: F11&#10;2: F11,M11&#10;39: F11,M11"></textarea>
+      <button class="green" onclick="applyManualMap()">应用人工映射（写入真源+强校验）</button>
+          <div id="mapresult" style="font-size:12px;margin-top:8px"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>4. 规则面板</h3>
+    <div class="lock">🔒 基础层（全风格锁死不可关）：台词容器 / 画外闭嘴 / 零否定词 / 满框锚 / 禁音乐 / 字幕压制 / ref≤2 / 口型清理 / 卡通加固（写实锚）</div>
+    <label>可选层（勾选生效，取消后清理和自检一起关）</label>
+    <div class="rule-row"><label><input type="checkbox" id="r_slow" checked><span>零慢动作（清掉 slowly / slow motion，默认开）</span></label></div>
+    <label>风格层（随模板变化）</label>
+    <div class="rule-row"><label><input type="checkbox" id="r_particle"><span>粒子光效强化</span></label></div>
+    <div class="rule-row"><label><input type="checkbox" id="r_rhythm"><span>节奏强化</span></label></div>
+    <div class="rule-row"><label><input type="checkbox" id="r_action"><span>动作命中强化</span></label></div>
+    <label>补帧（本试验项目默认开）</label>
+    <select id="frame"><option value="1" selected>开</option><option value="0">关</option></select>
+  </div>
+
+  <div class="card">
+    <h3>5. 阶段 A：生成英文版</h3>
+    <div class="state">状态：<span id="sa">idle</span>　模型：<span id="llama">stopped</span>　耗时：<span id="sa_time">--:--</span></div>
+    <div style="background:#edf0f4;border-radius:6px;height:12px;margin:8px 0"><div id="sabar" style="height:12px;width:0;background:#2f855a;border-radius:6px;transition:width .4s"></div></div>
+    <div id="saprog" style="font-size:12px;color:#555;margin-bottom:8px">未开始</div>
+    <button onclick="fixDialogue()">台词格式修复</button>
+    <button id="ba" onclick="stageA()">启动模型 → 生成英文 → 自检 → 停模型</button>
+    <button onclick="loadResult()">载入英文版供抽查</button>
+    <button onclick="runSelfcheck()">机检</button>
+    <div id="checkresult" style="margin-top:8px;font-size:12px"></div>
+  </div>
+
+  <div class="card">
+    <h3>6&7. 阶段 B：批量出片</h3>
+    <div class="state">状态：<span id="sb">idle</span>　耗时：<span id="sb_time">--:--</span></div>
+    <div style="background:#edf0f4;border-radius:6px;height:12px;margin:8px 0"><div id="sbbar" style="height:12px;width:0;background:#2f855a;border-radius:6px;transition:width .4s"></div></div>
+    <div id="sbprog" style="font-size:12px;color:#555;margin-bottom:8px">未开始</div>
+    <label>成片保存位置（自定义，只改当前配置）</label>
+    <div style="display:flex;gap:6px"><input id="outdir" style="flex:1" placeholder="Y:\video_output\项目名"><button onclick="saveOutdir()">视频另存为</button></div>
+    <div id="outdirinfo" style="font-size:12px;color:#777;margin-top:6px">未设置</div>
+    <div style="font-size:12px;color:#777">点「视频另存为」即写入当前选中的配置文件，无需再点保存设置；第1步的「保存配置」只管项目名/模型/开关等。</div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
+      <input id="bonly" style="flex:1;min-width:0;width:100%" placeholder="只跑镜号，逗号分隔（如 4,6,16；留空=全片）">
+      <button id="bresume" onclick="resumeB()">继续剩余</button>
+    </div>
+    <div style="margin-top:6px">
+      <button id="bb" onclick="stageB()">开始批量生成</button>
+      <button id="bstop" class="red" onclick="stopB()" disabled>停止生成</button>
+    </div>
+    <div id="bonlyinfo" style="font-size:12px;color:#777;margin-top:6px">留空=全片；停止后点「继续剩余」只跑缺镜，已完成的会自动跳过。</div>
+    <div style="font-size:12px;color:#777;margin-top:8px">需阶段 A 全绿后才可启动；seed/补帧/ref 全程按配置固化。成片命名为 分镜NNN.mp4。</div>
+  </div>
+
+  <div class="card full">
+    <h3>人工抽查 / 修订（英文版.md）</h3>
+    <div id="resinfo" style="font-size:12px;color:#555;margin-bottom:6px">尚未载入</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+      <input id="findbox" placeholder="精确查找（如 no，全词匹配不命中 note/not/north）" style="flex:1;min-width:220px" oninput="doFind()">
+      <label style="display:flex;align-items:center;gap:4px;margin:0;font-size:12px;white-space:nowrap"><input type="checkbox" id="findwhole" checked onchange="doFind()">全词匹配</label>
+      <button onclick="doFind()">查找</button>
+      <span id="findcount" style="font-size:12px;color:#555"></span>
+    </div>
+    <div id="findnotice" style="font-size:11px;color:#888;margin-bottom:4px">查找框只高亮显示匹配处、不修改文本；英文按词边界、中文按精确串。</div>
+    <textarea id="editor"></textarea>
+    <button class="green" onclick="saveResult()">保存修订</button>
+    <button onclick="autoFix()">一键修复机检 FAIL（人工点后核对再保存）</button>
+    <div id="fixresult" style="font-size:12px;margin-top:8px"></div>
+  </div>
+
+  <div class="card full">
+    <h3>9. 派活 / 接活（把镜号分给另一台机子跑）</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+      <div>
+        <label>派出：镜号范围（留空 = 整份全片）</label>
+        <input id="jobrange" placeholder="分活时填 1-10 或 1,3,5-8">
+        <button class="green" onclick="exportJob()">生成派活文档</button>
+        <div style="font-size:12px;color:#777;margin-top:6px">打包：配置 + 图片清单 + 英文版全文 + ref 图实体 + 工作流 json + job.json（seed 基数/帧数/各文件 md5/代码指纹）。英文版始终整份带，镜号范围写进包里。</div>
+        <div id="jobexport" style="font-size:12px;margin-top:8px">尚未生成</div>
+      </div>
+      <div>
+        <label>接活：选择派活包 .zip</label>
+        <input type="file" id="jobfile" accept=".zip">
+        <label>ComfyUI 端口（对端不是 8000 就改这里）</label><input id="jobport" value="8000">
+        <label>成片保存位置（留空按本机默认盘符自动建）</label><input id="joboutdir" placeholder="留空自动，如 Y:\video_output\桃花扇_派入">
+        <label>ComfyUI 读图目录（留空自动探测）</label><input id="jobimgdir" placeholder="留空自动探测，如 D:\ComfyUI\input">
+        <button onclick="importJob()">导入派活文件</button>
+        <div style="font-size:12px;color:#777;margin-top:6px">导入只重映射路径/端口；seed、帧数、ref 顺序、提示词、补帧一律不动。落位后自动跑一次等价 dry-run 自检，通过后下拉自动切到派入配置，直接点「开始批量生成」即可。</div>
+        <div id="jobimport" style="font-size:12px;margin-top:8px">尚未导入</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h3>8. 日志</h3>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+const api=(u,o)=>fetch(u,o).then(r=>r.json());
+let curCfg='config.json';
+function loadConfigs(){api('/api/configs').then(r=>{cfgfile.innerHTML=r.configs.map(f=>`<option>${f}</option>`).join(''); curCfg=r.current; cfgfile.value=curCfg; loadCfg();})}
+function selectConfig(){curCfg=cfgfile.value; api('/api/select_config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:curCfg})}).then(()=>loadCfg())}
+function newConfig(){const name=proj.value.trim();if(!name){alert('请先填项目名');return}
+  if(!confirm('将复制当前配置为 '+name+'_config.json 并切换过去，同时复制图片清单。继续？'))return
+  api('/api/new_config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})}).then(r=>{
+    if(r&&r.ok){loadConfigs();cfgfile.value=r.config;curCfg=r.config;loadCfg();alert('已生成 '+r.config+'（图片清单 '+r.manifest+'）并切换到它，原配置未改动')}
+    else alert('生成失败：'+((r&&r.error)||'未知错误'))})}
+function loadCfg(){api('/api/config?file='+encodeURIComponent(curCfg)).then(c=>{
+  if(c.project_name) proj.value=c.project_name; if(c.style_profile) style.value=c.style_profile;
+  if(c.input_md){mdfile.value=c.input_md; curmd.textContent=c.input_md;}
+  outdir.value=c.outdir||''; outdirinfo.textContent=c.outdir?('当前：'+c.outdir+'（'+curCfg+'）'):'未设置，默认 Y:\\video_output\\autobatch';
+  if(c.llamacpp){exe.value=c.llamacpp.exe_path||''; model.value=c.llamacpp.model_path||''; ctx.value=String(c.llamacpp.ctx_size||16384); ngl.value=c.llamacpp.n_gpu_layers??-1;}
+  frame.value=c.frame_interp===false?'0':'1';
+  r_slow.checked=(c.zero_slow_motion!==false);
+})}
+function saveCfg(){api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  _file:curCfg, project_name:proj.value, input_md:mdfile.value.trim(), style_profile:style.value, frame_interp:frame.value==='1',
+  zero_slow_motion:r_slow.checked,
+  ...(outdir.value.trim()?{outdir:outdir.value.trim()}:{}),
+  llamacpp:{exe_path:exe.value,model_path:model.value,port:8080,ctx_size:+ctx.value,n_gpu_layers:+ngl.value}
+})}).then(()=>alert('已保存'))}
+function saveOutdir(){const v=outdir.value.trim();if(!v){alert('请填写保存位置');return}
+  api('/api/set_outdir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({outdir:v})}).then(r=>{
+    if(r&&r.ok){outdir.value=r.outdir;outdirinfo.textContent='当前：'+r.outdir+'（'+r.config+'）';
+      alert('已应用保存位置：'+r.outdir+(r.created?'\n目录已新建':'\n目录已存在，写入测试通过'))}
+    else alert('失败：'+((r&&r.error)||'未知错误'))})}
+let uploaded=[];
+function renderImgs(){imgs.innerHTML=uploaded.length?uploaded.map(x=>`<div style="padding:4px 0;border-bottom:1px solid #edf0f4">${x}</div>`).join(''):'<span style="color:#888;font-size:12px">尚未上传图片</span>'}
+function uploadRoleImage(code,input){const f=input.files[0];if(!f)return;
+  const row=(_matrix&&_matrix.roles||[]).find(x=>x.code===code);
+  if(!row){alert('找不到角色行 '+code);return}
+  if(row.files&&row.files.length&&row.files[0]!==f.name&&!confirm('该行已登记 '+row.files.join(',')+'，选新图会新增一行图片登记（旧图仍保留在清单）。继续？'))return;
+  const fd=new FormData();fd.append('file',f);fd.append('name',row.name);
+  matrixresult.textContent='上传中…';
+  api('/api/upload_image',{method:'POST',body:fd}).then(r=>{
+    if(!r||!r.ok){matrixresult.innerHTML='<span style="color:#c53030">上传失败：'+((r&&r.error)||'未知错误')+'</span>';return}
+    uploaded.push(`<b>${row.name}</b> (${code}) = ${r.file} → ${r.picture} <span style="color:#888">(md5 ${r.md5.slice(0,8)}…)</span>`);
+    renderImgs(); matrixresult.innerHTML='<span style="color:#2f855a">已登记 '+row.name+' = '+r.file+' → '+r.picture+'</span>';
+    input.value=''; loadRoleMatrix();
+  }).catch(e=>{matrixresult.innerHTML='<span style="color:#c53030">上传异常：'+e+'</span>'})}
+function loadImgs(){renderImgs()}
+function genRoleMap(){if(!confirm('将按图片清单+中文版重写当前配置的 defs/voice/who 和逐镜 shot_refs（只改当前配置），继续？'))return
+  api('/api/gen_role_map',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({en_names:ennames.value})}).then(r=>{
+    if(r&&r.ok){const d=r.roles_detail.map(x=>x.name+'='+(x.en||'A段自动转写')+' ('+x.code+')').join('、');
+      alert('已生成：'+r.roles+'角色 / '+r.shots+'镜\n'+d+'\n零ref镜：'+(r.zero_ref.length?r.zero_ref.join(','):'无')+'\n已写入 '+r.config+' 和 '+r.manifest)}
+    else alert('生成失败：'+((r&&r.error)||'未知错误'))})}
+let _matrix=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function syncMatrixEnabled(on,reason){
+  document.querySelectorAll('.roleimg').forEach(x=>{x.disabled=!on;x.title=on?'选图后自动按该行角色名登记':'请先点「设为当前中文稿」'});
+  applymatrix.disabled=!on; applymatrix.title=on?'':'请先点「设为当前中文稿」';
+  matrixpatch.disabled=!on;
+  matrixinfo.textContent=on?('已启用 · 当前中文稿：'+((_matrix&&_matrix.input_md)||'—')):('未启用：'+(reason||'请先点「设为当前中文稿」'));
+  matrixinfo.style.color=on?'#2f855a':'#c53030';
+}
+function loadRoleMatrix(){
+  rolematrix.textContent='载入中…';
+  api('/api/role_matrix',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>{
+    if(!r||!r.ok){rolematrix.innerHTML='<span style="color:#c53030">失败：'+((r&&r.error)||'未知')+'</span>';return}
+    _matrix=r;
+    const zs=(r.zero_ref||[]).map(z=>z.shot).join(',');
+    const empty=(r.suspected_empty||[]).map(z=>z.shot).join(',');
+    const dist=Object.keys(r.ref_dist||{}).sort().map(k=>k+'ref '+r.ref_dist[k]+'镜').join(' / ');
+    let h='<div style="font-weight:bold;margin-bottom:6px">'+r.total_shots+' 镜 · '+((r.roles||[]).length)+' 角色 · 覆盖 '+r.covered+' 镜 · 零命中 '+(zs||'无')+' · 疑似空镜 '+(empty||'无')+' · '+dist
+      +(r.over_ref&&r.over_ref.length?' · <span style="color:#c53030">超 ref≤'+r.max_refs+' 镜：'+r.over_ref.join(',')+'</span>':'')+'</div>';
+    if(!r.enabled)h+='<div style="color:#c53030">'+esc(r.reason)+'</div>';
+    h+='<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#edf0f4"><th>代号</th><th>名称 / 服装</th><th>镜号（可编辑）</th><th>命中</th><th>图片</th><th>选图</th></tr>';
+    (r.roles||[]).forEach(x=>{
+      const hits=(x.hits||[]).map(t=>'镜'+t.shot+' ['+esc(t.field)+'] '+esc(t.snippet)).join('<br>');
+      h+='<tr style="border-bottom:1px solid #edf0f4">'
+        +'<td><b>'+esc(x.code)+'</b></td>'
+        +'<td><b>'+esc(x.name)+'</b><br><span style="color:#888">服装：'+(esc(x.costume)||'—')+(x.aliases&&x.aliases.length?' · 别名 '+esc(x.aliases.join('/')):'')+'</span></td>'
+        +'<td><input class="mshots" data-code="'+esc(x.code)+'" style="width:96%" title="支持 5-8 区间" value="'+esc((x.shots||[]).join(','))+'"></td>'
+        +'<td>'+(x.shots||[]).length+' 镜<br><details><summary style="cursor:pointer;color:#2f855a">命中片段</summary><div style="max-height:160px;overflow:auto;color:#555">'+hits+'</div></details></td>'
+        +'<td>'+(x.files&&x.files.length?esc(x.files.join(','))+'<br><span style="color:#888">Picture '+(x.pic||'—')+'</span>':'<span style="color:#c53030">未登记</span>')+'</td>'
+        +'<td><input type="file" class="roleimg" accept="image/*" onchange="uploadRoleImage(\''+esc(x.code)+'\',this)"></td></tr>';
+    });
+    h+='</table>';
+    if(zs)h+='<div style="margin-top:6px;color:#777">零命中镜（正文没写角色名，人工补挂或明确跳过）：'+(r.zero_ref||[]).map(z=>'#'+z.shot+' '+esc(z.画面)).join('；')+'</div>';
+    if(r.suspected_empty&&r.suspected_empty.length)h+='<div style="margin-top:6px;color:#b7791f">疑似空镜（蒙太奇/空镜/时间流逝句式，正文的角色名多为概括旁白，已默认不挂图；如确需角色出镜请在镜号列手动补挂）：'+(r.suspected_empty||[]).map(z=>'#'+z.shot+' ['+esc(z.reason)+'] '+esc(z.画面)).join('；')+'</div>';
+    if(r.parse_errors&&r.parse_errors.length)h+='<div style="color:#c53030">角色块解析：'+r.parse_errors.join('<br>')+'</div>';
+    rolematrix.innerHTML=h;
+    syncMatrixEnabled(r.enabled,r.reason);
+  })}
+function applyRoleMatrix(){
+  if(!_matrix||!_matrix.enabled){alert('请先点「设为当前中文稿」');return}
+  const rows=[...document.querySelectorAll('.mshots')].map(x=>({code:x.dataset.code,shots:x.value.trim()}));
+  const missing=(_matrix.roles||[]).filter(x=>!(x.files&&x.files.length));
+  if(missing.length&&!confirm('以下角色尚未登记图片，应用时会报「代号无对应图片」：'+missing.map(x=>x.code+' '+x.name).join('、')+'。仍要继续？'))return;
+  if(!confirm('将按矩阵写入 manifest.shot_refs 真源并派生 config.shot_refs（只改当前配置+清单），继续？'))return;
+  matrixresult.textContent='落盘中…';
+  api('/api/apply_role_matrix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:rows,patch:matrixpatch.value.trim()})}).then(r=>{
+    if(!r||!r.ok){matrixresult.innerHTML='<span style="color:#c53030">失败：'+((r&&r.error)||'未知错误')+'</span>'+((r&&r.errors)?'<br>'+r.errors.join('<br>'):'');return}
+    matrixresult.innerHTML='<span style="color:#2f855a">已落盘 '+r.shots+' 镜；强校验'+(r.valid?'通过':'未过')+'</span>'
+      +((r.errors&&r.errors.length)?'<div style="color:#c53030">'+r.errors.join('<br>')+'</div>':'')
+      +((r.warnings&&r.warnings.length)?'<div style="color:#888">'+r.warnings.join('<br>')+'</div>':'');
+    loadRoleTable();
+  })}
+function loadRoleTable(){roletable.textContent='载入中…';
+  api('/api/role_table',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>{
+    if(!r||!r.ok){roletable.innerHTML='<span style="color:#c53030">失败：'+((r&&r.error)||'未知')+'</span>';return}
+    const head='<div style="color:'+(r.valid?'#2f855a':'#c53030')+';font-weight:bold;margin-bottom:4px">角色表'+(r.valid?'校验全绿':'校验未过')+'</div>';
+    const rows=r.roles.map(x=>`<div style="padding:3px 0;border-bottom:1px solid #edf0f4">${x.code} · <b>${x.name}</b> · 服装：${x.costume||'—'} · 图：${x.files.length?x.files.join(','):'<span style="color:#c53030">未登记</span>'} · 出镜 <b>${x.count}</b> 镜${x.shots.length?'（'+x.shots.join(',')+'）':''}</div>`).join('');
+    const errs=(r.errors&&r.errors.length)?'<div style="color:#c53030;margin-top:4px">校验项：'+r.errors.join('<br>')+'</div>':'';
+    roletable.innerHTML=head+(rows||'<span style="color:#888">当前配置无角色定义块（旧项目走兼容逻辑）</span>')+errs;
+  })}
+function applyManualMap(){mapresult.textContent='落盘中…';
+  const text=manualmap.value;
+  api('/api/apply_manual_map',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text})}).then(r=>{
+    if(!r||!r.ok){mapresult.innerHTML='<span style="color:#c53030">失败：'+((r&&r.error)||'未知')+(r.errors?'<br>'+r.errors.join('<br>'):'')+'</span>';return}
+    mapresult.innerHTML='<span style="color:#2f855a">已落盘 '+r.shots+' 镜；强校验'+(r.valid?'通过':'未过')+'/span>'+((r.errors&&r.errors.length)?'<div style="color:#c53030">'+r.errors.join('<br>')+'</div>':'');
+    loadRoleTable();
+  })}
+function uploadMd(){const f=mdupload.files[0];if(!f){alert('请先选择 .md 文件');return}
+  const fd=new FormData();fd.append('file',f);
+  api('/api/upload_md',{method:'POST',body:fd}).then(r=>{
+    if(r&&r.ok){mdfile.value=r.file;alert('已上传 '+r.file+'\n已写入 '+r.config+' 的 input_md\n记得点“保存配置”确认其他项')}
+    else alert('上传失败：'+((r&&r.error)||'未知错误'))})}
+let _stdFile='';
+function normalizeZh(){
+  api('/api/normalize_zh',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>{
+    if(!r||!r.ok){alert('规范化失败：'+((r&&r.error)||'未知错误'));return}
+    _stdFile=r.file;
+    stdmd.textContent=r.file+'（'+r.shots+' 镜 · 原格式 '+r.format+' · 项目 '+r.project+'）';
+    zhinfo.textContent=(r.refreshed?'已刷新 ':'已另存 ')+r.file+'；当前中文稿仍是 '+r.input_md+'，未自动切换。下面是规范稿全文，确认后再点「设为当前中文稿」。';
+    zhtext.value=r.preview||'';
+    zhpreview.style.display='block';
+    setmd.disabled=false; setmd.title='将写入 config.input_md = '+r.file;
+  })}
+function setInputMd(){
+  if(!_stdFile) return;
+  if(!confirm('将当前中文稿切换为 '+_stdFile+' ？\n原稿保留不动，之后生成角色映射 / 跑 A 段都基于规范稿。')) return;
+  api('/api/set_input_md',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:_stdFile})}).then(r=>{
+    if(!r||!r.ok){alert('切换失败：'+((r&&r.error)||'未知错误'));return}
+    mdfile.value=r.file; curmd.textContent=r.file;
+    alert('已切换当前中文稿为 '+r.file+'\n原中文稿 '+(r.previous||'（无）')+' 保留未动');
+    loadCfg(); loadRoleMatrix(); poll();
+  })}
+function saveZh(){
+  if(!_stdFile){alert('请先点「规范化中文版」生成规范稿');return}
+  const txt=zhtext.value;
+  if(!txt.trim()){alert('规范稿内容为空，拒绝保存');return}
+  if(!confirm('保存对 '+_stdFile+' 的修订？保存前会自动留一份 .bak 备份，原稿与当前中文稿设置不变。'))return;
+  api('/api/save_zh_md',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:_stdFile,text:txt})}).then(r=>{
+    if(!r||!r.ok){alert('保存失败：'+((r&&r.error)||'未知错误'));return}
+    zhinfo.textContent='已保存 '+r.file+'（'+r.chars+' 字符，备份 '+r.backup+'）；当前中文稿设置未变。';
+    alert('规范稿已保存：'+r.file+'\n备份：'+r.backup);
+  })}
+function resetImages(){if(!confirm('确定清空当前配置的图片库和分镜ref映射？其他配置不受影响。'))return
+  api('/api/reset_images',{method:'POST'}).then(r=>{uploaded=[];renderImgs();alert('已清空 '+(r.cleared||[]).length+' 条旧映射，Picture 编号从 1 重新开始；图片文件未删除')})}
+function fixDialogue(){if(!confirm('将把中文版里非团队写法的台词行改成 **说话人**：<d>[Chinese]…</d>，并把画面中文字统一成标准引号。原稿会备份，继续？'))return
+  api('/api/normalize_dialogue',{method:'POST'}).then(r=>{
+    if(r&&r.ok){checkresult.innerHTML='<span style="color:#2f855a">台词格式修复：台词'+r.dialogue+'行 / 画面文字'+r.picture+'行 · '+r.note+(r.backup?'（备份 '+r.backup+'）':'')+' · 现有台词镜 '+r.dialogue_shots+'</span>'}
+    else alert('修复失败：'+((r&&r.error)||'未知错误'))})}
+function stageA(){sabar.style.width='3%';sa_time.textContent='00:00';saprog.textContent='启动中…';api('/api/stage_a/start',{method:'POST'}).then(poll)}
+function parseOnly(s){
+  s=(s||'').trim();if(!s)return [];
+  const out=new Set();
+  for(const part of s.split(/[,，\s]+/).filter(Boolean)){
+    const m=part.match(/^(\d+)\s*[-~—－]\s*(\d+)$/);
+    if(m){let a=parseInt(m[1],10),b=parseInt(m[2],10);if(a>b)[a,b]=[b,a];for(let i=a;i<=b;i++)if(i>0)out.add(i);}
+    else if(/^\d+$/.test(part)){const n=parseInt(part,10);if(n>0)out.add(n);}
+  }
+  return [...out].sort((a,b)=>a-b);
+}
+function stageB(){const only=parseOnly(bonly.value);const fi=(frame.value==='1');sbbar.style.width='0%';sb_time.textContent='00:00';sbprog.textContent='启动中…';api('/api/stage_b/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({only:only,frame_interp:fi})}).then(poll)}
+function stopB(){if(!confirm('停止生成？正在跑的这一镜会一并中断并作废；已完成的成片不受影响。'))return;api('/api/stage_b/stop',{method:'POST'}).then(poll)}
+function resumeB(){const typed=parseOnly(bonly.value);const qs=typed.length?('?only='+encodeURIComponent(typed.join(','))):'';api('/api/stage_b/remaining'+qs).then(r=>{if(!r.ok){alert(r.error||'计算剩余镜失败');return}if(!r.pending.length){alert(typed.length?'这些镜已全部完成':'没有剩余镜，全部已完成');return}const show=r.pending.length>16?(r.pending.slice(0,16).join(',')+' …等'+r.pending.length+'镜'):r.text;if(!confirm('继续跑剩余 '+r.pending.length+' 镜（'+(r.scope||'')+'）：'+show+' ？'))return;/* 不回填输入框，避免长串撑宽；start 仍传用户填的镜号，已完成的会自动跳过 */stageB()})}
+function forceStop(){api('/api/force_stop_llama',{method:'POST'}).then(poll)}
+function loadResult(){api('/api/stage_a/result').then(r=>{
+  if(r&&r.ok){editor.value=r.text||'';const n=(r.text.match(/^## 镜头 \d+/gm)||[]).length;
+    resinfo.textContent='已载入 '+(r.file||'英文版')+' · '+n+' 镜 · '+r.text.length+' 字符';
+    checkresult.innerHTML=''; editor.scrollIntoView({behavior:'smooth',block:'center'});}
+  else alert('载入失败：'+((r&&r.error)||'文件不存在'))})}
+function runSelfcheck(){const txt=editor.value.trim()?editor.value:null;
+  api('/api/selfcheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:txt})}).then(r=>{
+    // 有 FAIL 时后端 ok=false 但仍带 results/fails——不能因 ok=false 就当请求失败吞掉 FAIL 清单
+    if(!r||(!r.ok&&!r.results)){checkresult.innerHTML='<span style="color:#c53030">机检失败：'+((r&&r.error)||'未知错误')+'</span>';return}
+    const fails=r.fails||(r.results||[]).filter(x=>!x.ok).map(x=>({name:x.name,detail:x.detail}));
+    const head=`<div style="margin:6px 0;font-weight:bold;color:${r.ok?'#2f855a':'#c53030'}">机检${r.ok?'全绿':'有FAIL'}（${r.count}项${r.expect_n?' · 期望'+r.expect_n+'镜':''}）</div>`;
+    if(fails.length){
+      const rows=fails.map(x=>`<div style="padding:4px 0;color:#c53030;font-weight:bold">✗ ${x.name}: ${x.detail}</div>`).join('');
+      checkresult.innerHTML=head+`<div style="color:#c53030;margin-bottom:4px">FAIL 清单（${fails.length} 项）：</div>`+rows;
+    }else{
+      checkresult.innerHTML=head;  // 全绿只摘要，不列明细
+    }
+    window._lastFails=fails;
+  })}
+function saveResult(){api('/api/stage_a/result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:editor.value})}).then(()=>alert('已保存'))}
+let _findPos=0,_findHits=[];
+function doFind(){const q=findbox.value;findcount.textContent='';_findHits=[];_findPos=0;
+  if(!q){findnotice.textContent='查找框只高亮显示匹配处、不修改文本；英文按词边界、中文按精确串。';return}
+  const text=editor.value;const whole=findwhole.checked;
+  const isAscii=/^[\x20-\x7e]+$/.test(q);
+  let re;
+  if(whole&&isAscii){re=new RegExp('\\b'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');}
+  else{re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');}
+  let m;while((m=re.exec(text))!==null){_findHits.push(m.index);if(m.index===re.lastIndex)re.lastIndex++;}
+  findcount.textContent=_findHits.length?('共 '+_findHits.length+' 处'):'无匹配';
+  findnotice.textContent=_findHits.length?('找到 '+_findHits.length+' 处，按 Enter 或点查找逐个选中'):'无匹配';
+  if(_findHits.length){editor.focus();editor.setSelectionRange(_findHits[0],_findHits[0]+q.length);}
+}
+findbox.addEventListener('keydown',e=>{if(e.key==='Enter'&&_findHits.length){e.preventDefault();
+  const q=findbox.value;_findPos=(_findPos+1)%_findHits.length;const p=_findHits[_findPos];
+  editor.focus();editor.setSelectionRange(p,p+q.length);findcount.textContent=(_findPos+1)+'/'+_findHits.length+' 处';}});
+function autoFix(){const fails=window._lastFails||[];
+  if(!fails.length){if(!confirm('当前没有机检 FAIL 清单，是否仍尝试一键修复？'))return;}
+  if(!confirm('将按机检 FAIL 修后文本填回编辑器（不写文件）。请核对后再手动保存。继续？'))return;
+  fixresult.textContent='修复中…';
+  api('/api/autofix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:editor.value,fails:fails})}).then(r=>{
+    if(!r||!r.ok){fixresult.innerHTML='<span style="color:#c53030">修复失败：'+((r&&r.error)||'未知错误')+'</span>';return}
+    editor.value=r.fixed_text;
+    const rep=r.report;
+    const fx=(rep.fixed||[]).length,mn=(rep.manual||[]).length;
+    let html='<span style="color:#2f855a">已填回编辑器（未写盘）：自动修 '+fx+' 处';
+    if(mn){html+=' · <span style="color:#c53030">留人工 '+mn+' 项：'+rep.manual.map(x=>x.name).join('、')+'</span>';}
+    html+='</span>';
+    fixresult.innerHTML=html;
+    runSelfcheck();  // 自动复检，显示修复前后对比
+    editor.scrollIntoView({behavior:'smooth',block:'center'});
+  })}
+function exportJob(){jobexport.textContent='正在打包…';
+  api('/api/export_job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shot_range:jobrange.value.trim()})}).then(r=>{
+    if(!r||!r.ok){jobexport.innerHTML='<span style="color:#c53030">导出失败：'+((r&&r.error)||'未知错误')+'</span>';return}
+    const j=r.job; const mb=(r.size/1048576).toFixed(1);
+    const esc=j.english_selfcheck||{};
+    jobexport.innerHTML='<div style="color:#2f855a">已生成（'+mb+' MB）：'+r.file+'</div>'
+      +'<div style="color:#555">项目 '+j.project_name+' · '+j.shot_count+'镜 · 派活镜 '+(j.shot_list?j.shot_list.length:j.shot_count)
+      +' · '+Object.keys(j.images).length+' 张ref图 · base_seed '+j.locked_params.base_seed+'</div>'
+      +(esc.ok===false?'<div style="color:#c53030">⚠ 英文版机检未全绿：'+(esc.fails||[]).join('、')+'，派入方自检也会 FAIL，建议先重跑阶段 A 再导出</div>':'')
+      +'<a href="/api/job_download?name='+encodeURIComponent(r.file)+'" style="color:#2b6cb0">↓ 下载派活包</a>　'
+      +'<span style="color:#888">也存于 Y:\\autobatch\\output\\派活包\\</span>';
+  })}
+function importJob(){const f=jobfile.files[0];if(!f){alert('请先选择派活包 .zip');return}
+  jobimport.textContent='正在校验 / 落位 / 自检…';
+  const fd=new FormData();fd.append('file',f);fd.append('comfy_port',jobport.value.trim()||'8000');
+  fd.append('outdir',joboutdir.value.trim());fd.append('img_dir',jobimgdir.value.trim());
+  api('/api/import_job',{method:'POST',body:fd}).then(r=>{
+    if(!r||!r.ok){jobimport.innerHTML='<span style="color:#c53030">导入失败：'+((r&&r.error)||'未知错误')+'</span>';return}
+    const warns=(r.warnings||[]).length?'<div style="color:#c53030">⚠ '+r.warnings.join('<br>⚠ ')+'</div>':'';
+    const placed=(r.placed||[]).map(x=>'<div style="color:#555">· '+x.role+' → '+x.path+'</div>').join('');
+    const sc=r.selfcheck||{};
+    jobimport.innerHTML='<div style="color:'+(sc.ok?'#2f855a':'#c53030')+'">已导入 '+r.config+' · 跑前自检'+(sc.ok?'通过':'未过：'+(sc.error||''))+'</div>'
+      +'<div style="color:#555">成片目录 '+r.outdir+' · 端口 '+jobport.value.trim()+(r.shot_only?' · 派活镜 '+r.shot_only.length:' · 全片')+'</div>'
+      +'<div style="margin-top:6px;color:#2b6cb0">落位清单：</div>'+placed+warns
+      +'<div style="margin-top:6px;color:#2f855a">已自动切换到派入配置，可直接点第6步「开始批量生成」。</div>';
+    loadConfigs();
+  })}
+let _lastSig='';
+function poll(){api('/api/state').then(s=>{
+  const sig=[s.stage_a,s.stage_b,s.llama,s.job_imported,s.en_ready,s.input_md,s.std_active,
+    JSON.stringify(s.progress||{}),JSON.stringify(s.bprogress||{}),s.log.length].join('|');
+  if(sig===_lastSig) return;   // 数据未变就不重绘，杜绝任务结束后 DOM 被反复覆盖导致的闪动
+  _lastSig=sig;
+  sa.textContent=s.stage_a; sb.textContent=s.stage_b; llama.textContent=s.llama;
+  curmd.textContent=s.input_md||'—';
+  syncMatrixEnabled(s.std_active,s.std_reason);
+  const gate=(s.stage_a!=='done'&&!s.job_imported&&!s.en_ready);
+  ba.disabled=(s.stage_a==='running');
+  bb.disabled=(s.stage_b==='running'||gate);
+  bstop.disabled=(s.stage_b!=='running');
+  bresume.disabled=(s.stage_b==='running'||gate);
+  bonly.disabled=(s.stage_b==='running');
+  const bo=s.stage_b_only||[]; bonlyinfo.textContent=bo.length?('本次指定镜 '+bo.length+' 个：'+(bo.length>16?(bo.slice(0,16).join(',')+' …'):bo.join(','))):'留空=全片；停止后点「继续剩余」只跑缺镜';
+  const p=s.progress||{}; const sec=p.elapsed||0;
+  sa_time.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  sabar.style.width=(p.pct||0)+'%'; sabar.style.background=(s.stage_a==='fail')?'#c53030':'#2f855a';
+  saprog.textContent=p.note||'未开始';
+  const bp=s.bprogress||{}; const bsec=bp.elapsed||0;
+  sb_time.textContent=String(Math.floor(bsec/60)).padStart(2,'0')+':'+String(bsec%60).padStart(2,'0');
+  sbbar.style.width=(bp.pct||0)+'%'; sbbar.style.background=(s.stage_b==='fail'||s.stage_b==='stopped')?'#c53030':'#2f855a';
+  sbprog.textContent=(bp.total?('['+bp.done+'/'+bp.total+'] '):'')+(bp.phase||'未开始')+(bp.note?' · '+bp.note:'');
+  log.innerHTML=s.log.map(x=>'| '+x).join('<br>'); log.scrollTop=log.scrollHeight;
+})}
+loadConfigs();
+loadImgs();
+loadRoleMatrix();
+setInterval(poll,2000);
+</script>
+</body>
+</html>
