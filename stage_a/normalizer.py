@@ -127,7 +127,7 @@ def normalize_file(path: str, backup: bool = True) -> Tuple[bool, Dict[str, str]
 
 if __name__ == "__main__":
     import sys
-    p = sys.argv[1] if len(sys.argv) > 1 else "Y:/autobatch/input/桃花扇.md"
+    p = sys.argv[1] if len(sys.argv) > 1 else "input/中文版.md"
     txt = open(p, encoding="utf-8").read()
     new, st = normalize_text(txt)
     print(st)

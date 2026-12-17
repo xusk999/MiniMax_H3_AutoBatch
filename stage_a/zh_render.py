@@ -2,7 +2,7 @@
 """
 zh_render —— 规范化中文版渲染（2026-12-16 标题式五字段定稿版）
 
-承接小薇 4 条意见 / 老哥 14:27 约定的规范格式，纯 L0、秒级、不启 llama、不写盘。
+承接既定规范格式，纯 L0、秒级、不启 llama、不写盘。
 
 【目标格式】
   ## 角色定义
@@ -193,7 +193,7 @@ def standard_filename(src_path: str) -> str:
 if __name__ == "__main__":
     import sys
     from .zh_parser import parse, detect_format
-    p = sys.argv[1] if len(sys.argv) > 1 else "input/三生三世test.md"
+    p = sys.argv[1] if len(sys.argv) > 1 else "input/中文版.md"
     txt = open(p, encoding="utf-8").read()
     out = render_standard_md(parse(txt), {"project": "test", "source": p,
                                           "format": detect_format(txt)}, source_text=txt)

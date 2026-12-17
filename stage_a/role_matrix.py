@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""3a/3b 合并「名称-代号-镜号-图片」角色矩阵（2026-12-16 老哥四点敲定版）。
+"""3a/3b 合并「名称-代号-镜号-图片」角色矩阵（2026-12-16 版）。
 
 纯 L0 确定性、只读扫描：不启 llama、不跑 A 段、不写任何文件、不从画面正文猜角色。
 匹配范围只扫分镜正文（标题 + 画面/运镜/特效/台词/声音五字段），
@@ -183,8 +183,8 @@ def matrix_to_text(rows: List[dict], extra_single: List[int] = None) -> str:
 
 if __name__ == "__main__":
     import json, sys
-    path = sys.argv[1] if len(sys.argv) > 1 else "input/三生三世test_规范化中文版.md"
-    mf_path = sys.argv[2] if len(sys.argv) > 2 else "三生三世test_manifest.json"
+    path = sys.argv[1] if len(sys.argv) > 1 else "input/规范化中文版.md"
+    mf_path = sys.argv[2] if len(sys.argv) > 2 else "manifest.json"
     txt = open(path, encoding="utf-8").read()
     mf = json.load(open(mf_path, encoding="utf-8")) if os.path.exists(mf_path) else {}
     out = scan_matrix(txt, mf)

@@ -2,7 +2,7 @@
 """
 semantic_check —— 语义层机检（独立于 selfcheck 的格式层 15 项）
 
-设计原则（小薇 2026-12-17 四条建议 + 老哥裁定）：
+设计原则（2026-12-17 评审结论）：
 - 分层：规范稿负责"给信号"，本模块负责"拦截"，治本在 rules.py（规则短语断源）
   与 assembler.py（形变句取句），机检绝不堆成兜底补丁。
 - 全部由 config.semantic_check 开关控制，默认关闭；只有显式开启的项目才跑，
@@ -44,7 +44,7 @@ DEFAULT_RULE_PHRASES = [
 ]
 # 默认形变标记（config.semantic_check.morph_markers 可覆盖）
 DEFAULT_MORPH_MARKERS = ["变成", "化为", "变身", "化作", "化为原型"]
-# 泛指/画外旁白词——按老哥裁定，不进机检、不穷举（镜16 二人、镜67 年长上仙）
+# 泛指/画外旁白词——按约定，不进机检、不穷举
 GENERIC_TERMS = ["二人", "两人", "两个人", "他们", "众", "一行人", "年长上仙",
                  "旁白", "画外", "画外音", "画外旁白"]
 
@@ -281,8 +281,8 @@ def check_from_cfg(cfg: dict, root: str, en_text: str, cn_text: str = None,
 if __name__ == "__main__":
     import sys
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cfg = json.load(open(os.path.join(root, "三生三世test_config.json"), encoding="utf-8"))
-    en = open(os.path.join(root, cfg.get("en_md", "output/英文版_三生三世test.md")), encoding="utf-8").read()
-    cn_path = cfg.get("input_md", "input/三生三世test_规范化中文版.md")
+    cfg = json.load(open(os.path.join(root, "config.json"), encoding="utf-8"))
+    en = open(os.path.join(root, cfg.get("en_md", "output/英文版.md")), encoding="utf-8").read()
+    cn_path = cfg.get("input_md", "input/规范化中文版.md")
     cn = open(os.path.join(root, cn_path), encoding="utf-8").read() if os.path.exists(os.path.join(root, cn_path)) else None
     check_semantic(en, cfg, cn, root=root)

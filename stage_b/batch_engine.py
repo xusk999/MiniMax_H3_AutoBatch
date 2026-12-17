@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-batch_engine —— 阶段 B 通用批量引擎（小六接手后按实机落地版 2026-12-15）
+batch_engine —— 阶段 B 通用批量引擎（实机落地版 2026-12-15）
 
-从 13 个成熟 batch_*.py 抽取并固化，逻辑已与小六实机验证版对齐：
+从 13 个成熟 batch_*.py 抽取并固化，逻辑已与实机验证版对齐：
   - flatten_subgraphs：UI 导出 workflow.json 的子图(Subgraph)展平成后端真实节点
     （ComfyUI 后端不认子图 UUID；API 直提必须先展平。补帧子图 mode=4 时保留透传）
   - build_api：展开 GetNode/SetNode/Primitive、剔除 bypass 并改接、widget 映射修正
@@ -89,7 +89,7 @@ def interrupt_comfy():
 WF = r"D:\ComfyUI\user\default\workflows\H3 sigma强化+潜空间放大-x1.5_聊斋小官人v1_无补帧.json"
 OUTDIR = r"Y:\video_output\autobatch"
 IMG_DIR = r"D:\ComfyUI\input"              # ComfyUI 实际读图目录（跑前强制同步）
-IMG_SRC = r"Y:\image\聊斋"                 # 图源（publicspace/image/聊斋）
+IMG_SRC = r"Y:\image\角色图源"             # 图源目录（config.img_src 可覆盖）
 CLI = "h3_auto_batch"
 REF0_NODE = "139"                          # 工作流内复用做 ref_image_0 的 LoadImage 节点
 

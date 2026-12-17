@@ -87,7 +87,7 @@ MiniMax_H3_AutoBatch/
 
 ## llama.cpp 配置
 
-在配置文件（如 `桃花扇_config.json`）的 `llamacpp` 段填：
+在配置文件（如 `示例项目_config.json`）的 `llamacpp` 段填：
 
 ```json
 "llamacpp": {

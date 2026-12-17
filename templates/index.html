@@ -35,7 +35,7 @@
 
   <div class="card">
     <h3>1. 项目与文件</h3>
-    <label>项目名</label><input id="proj" value="考城隍">
+    <label>项目名</label><input id="proj" value="示例项目">
     <label>配置文件</label><div style="display:flex;gap:6px"><select id="cfgfile" onchange="selectConfig()" style="flex:1"></select><button onclick="newConfig()">生成新的配置文件</button></div>
     <label>中文版 .md 路径（相对项目根，改完点保存配置）</label><input id="mdfile" value="input/中文版.md">
     <div style="margin-top:6px"><input type="file" id="mdupload" accept=".md" style="width:58%;display:inline-block"><button onclick="uploadMd()">上传中文版.md</button></div>
@@ -177,7 +177,7 @@
         <label>接活：选择派活包 .zip</label>
         <input type="file" id="jobfile" accept=".zip">
         <label>ComfyUI 端口（对端不是 8000 就改这里）</label><input id="jobport" value="8000">
-        <label>成片保存位置（留空按本机默认盘符自动建）</label><input id="joboutdir" placeholder="留空自动，如 Y:\video_output\桃花扇_派入">
+        <label>成片保存位置（留空按本机默认盘符自动建）</label><input id="joboutdir" placeholder="留空自动，如 Y:\video_output\项目名_派入">
         <label>ComfyUI 读图目录（留空自动探测）</label><input id="jobimgdir" placeholder="留空自动探测，如 D:\ComfyUI\input">
         <button onclick="importJob()">导入派活文件</button>
         <div style="font-size:12px;color:#777;margin-top:6px">导入只重映射路径/端口；seed、帧数、ref 顺序、提示词、补帧一律不动。落位后自动跑一次等价 dry-run 自检，通过后下拉自动切到派入配置，直接点「开始批量生成」即可。</div>

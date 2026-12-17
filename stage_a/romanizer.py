@@ -9,7 +9,7 @@ images[*].en 和 config 的 who/defs/retentions，之后 build_glossary 与组�
 
 纪律：
 - 只补缺的、不覆盖人工填好的 en；
-- 只重建 C1/C2… 这类「生成角色映射」自动产出的 defs，考城隍 S/M 手工 defs
+- 只重建 C1/C2… 这类「生成角色映射」自动产出的 defs，手工 defs 不动
   （带外观描述）保持不动，只同步 who；
 - 不额外启停模型，复用 A 段已运行的 llama，不违反两阶段显存纪律。
 """

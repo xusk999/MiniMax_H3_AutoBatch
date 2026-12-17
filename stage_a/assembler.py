@@ -201,7 +201,7 @@ def assemble_shot(shot: Shot, tr: Translated, profile: Dict,
 
     # ---- 风格层规则 ----
     pr = profile["rules"]
-    # 卡通加固 = 基础层（老哥 2026-12-15）：每镜都挂 GNP 卡通负面词 + 正文写实锚，
+    # 卡通加固 = 基础层（2026-12-15）：每镜都挂 GNP 卡通负面词 + 正文写实锚，
     # 不再靠 cartoon_boost_shots 镜号列表或风格模板开关，防止滑向卡通动画风。
     cartoon_boost = bool(rules.BASE_RULES.get("cartoon_boost", True))
     subtitle = bool(pr.get("subtitle_suppress")) and rules.BASE_RULES["subtitle_suppress"]
@@ -224,7 +224,7 @@ def assemble_shot(shot: Shot, tr: Translated, profile: Dict,
 
     # ---- ③ summary（简短中文画面意译的英文，取 scene 第一句）----
     # 取句层治本（config.semantic_check 开关，默认关，不影响其它项目）：
-    #   fix_morph_lead：形变镜把含终态角色的句子提到首句（镜6 素素降级）
+    #   fix_morph_lead：形变镜把含终态角色的句子提到首句（变身镜降级场景）
     #   fix_summary_phrase：summary 剥离规则注入短语（镜67/70 污染）
     sc = cfg.get("semantic_check") or {}
     lead = ""
@@ -256,7 +256,7 @@ def assemble_shot(shot: Shot, tr: Translated, profile: Dict,
     talk = build_talk_clause(shot.speakers, cfg.get("voice", rules.DEFAULT_VOICE),
                              cfg.get("who", rules.DEFAULT_WHO))
     style_tone = profile["tone_words"]
-    # v3 方案A（老哥拍板）：正文首句注入弱语义长度句 "A single continuous shot from
+    # v3 方案A：正文首句注入弱语义长度句 "A single continuous shot from
     # start to finish."——给模型"一镜到底"的语义感；帧数/秒数不进正文（数字对 CLIP
     # 无意义且与 length 参数重复），改放镜块注释行供人核对（见下方 lines）。
     parts = [f"[Shot {n}] Horizontal full-frame shot, 16:9.",

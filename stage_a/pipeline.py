@@ -255,8 +255,8 @@ def run(cfg_path: str, offline: bool = False):
     with open(rpt_path, "w", encoding="utf-8") as f:
         f.write(report + "\n")
     # 6.5 语义层机检（config.semantic_check.enabled 才跑；默认关，不影响其它项目）
-    # 分层：规范稿给信号、语义层只拦截、治本在 rules.py/assembler.py（小薇 2026-12-17 建议）。
-    # 默认 blocking=false：语义 FAIL 只报告不阻断流水线；老哥要硬拦时设 blocking=true。
+    # 分层：规范稿给信号、语义层只拦截、治本在 rules.py/assembler.py（2026-12-17 设计）。
+    # 默认 blocking=false：语义 FAIL 只报告不阻断流水线；需硬拦时设 blocking=true。
     from .semantic_check import check_from_cfg, is_blocking
     sok, sresults = check_from_cfg(cfg, root, text, cn_text=raw_md, verbose=False)
     if sresults:
@@ -267,7 +267,7 @@ def run(cfg_path: str, offline: bool = False):
         if not sok and is_blocking(cfg.get("semantic_check") or {}):
             ok = False
 
-    # FAIL 逐条醒目打印（有 FAIL 才列、全绿只摘要）——老哥 v3 第6条更正
+    # FAIL 逐条醒目打印（有 FAIL 才列、全绿只摘要）——v3 第6条更正
     print_fails(results, log, "阶段 A 翻译末尾自检 FAIL 清单")
     log(f"阶段 A 完成，自检{'全绿，可进阶段 B' if ok else '有 FAIL，请人工抽查后重试'}")
     return ok

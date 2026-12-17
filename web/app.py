@@ -229,7 +229,7 @@ def _apply_mapping_text(text):
     -> validate_mapping 强校验。不新增第二套写盘逻辑。
 
     2026-12-17：过渡镜单 ref 特殊处理已整体移除——所有镜一视同仁，
-    不再按 @single 裁剪、不再写 config.single_ref_shots。变身镜（如白浅→素素）
+    不再按 @single 裁剪、不再写 config.single_ref_shots。变身镜
     本就需要前后两张 ref 同镜，强制单 ref 反而破坏正确表现。
     """
     cfg = _load_active_cfg()
@@ -535,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
                 log(f"中文提示词已上传: {rel} -> {os.path.basename(cp)}.input_md")
 
                 # L0 上传即结构化（2026-12-16 v3）：探测格式、解析时长->帧数写 manifest.frames。
-                # 纪律：不改写用户原稿 .md（三生三世test.md 保持原样作验收样本），只写 frames 真源。
+                # 纪律：不改写用户原稿 .md（原稿保持原样作验收样本），只写 frames 真源。
                 fmt, nshot, fmap, fmt_err = "title", 0, {}, ""
                 try:
                     from stage_a.zh_parser import parse, detect_format

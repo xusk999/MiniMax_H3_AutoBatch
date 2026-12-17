@@ -8,11 +8,11 @@ model_launcher —— llama.cpp server 进程生命周期管理（A 段第 2 步
 LocModel 本质是 llama.cpp 的 GUI 封装；我们要程序化自动启停 + 动态上下文，
 直接用 llama.cpp 的 llama-server 更干净：一条命令、一个 PID、原生 OpenAI 兼容 API。
 
-【两个阶段的显存纪律】（老哥硬约束）
+【两个阶段的显存纪律】（硬性约束）
 阶段 A 只有 llama-server 在显存里；全量英文生成+自检通过后 stop，
 并用 nvidia-smi 确认显存回落到基线，才放行阶段 B（H3）。两者绝不共存。
 
-【实测待办 —— 小六/实施时在目标机器确认】
+【实测待办 —— 实施时在目标机器确认】
 - llama-server.exe 的实际路径（Windows：f:\\llama 下，具体可执行文件名）
 - GGUF 模型目录（f:\\llama\\models，8 个模型，界面手选具体哪个）
 - --ctx-size / --n-gpu-layers 的参数名与取值范围（不同 llama.cpp 版本略有差异）

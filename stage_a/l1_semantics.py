@@ -113,7 +113,7 @@ def apply_semantics(shots: List[Shot], polished: dict):
 
 if __name__ == "__main__":
     from .zh_parser import parse
-    raw = open("Y:/prompt/prompts/三生三世test.md", encoding="utf-8").read()
+    raw = open("input/中文版.md", encoding="utf-8").read()
     shots = parse(raw)
     def fake_chat(system, user, temp, max_tokens):
         obj = json.loads(user)

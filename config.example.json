@@ -29,7 +29,7 @@
     "face_anchor_shots": []
   },
   "seed_mode": "base+N",
-  "base_seed": 202612141830000,
+  "base_seed": null,
   "ref_image_size": "match",
   "frame_interp": true,
   "width": 960,
